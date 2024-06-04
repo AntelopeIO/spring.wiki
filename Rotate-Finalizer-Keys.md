@@ -33,7 +33,7 @@ Retart nodeos instance to load the key.
 ### Register On-Chain Actions 
 Check your existing finalizer keys 
 ```
-cleos get table eosio eosio finkeys | jq .rows[] | jq  'select (.finalizer_name=="producert-name")'
+cleos get table --limit 100 eosio eosio finkeys | jq .rows[] | jq  'select (.finalizer_name=="producert-name")'
 ```
 
 You should **not** see your newly created key. Lets register the new key.
@@ -47,13 +47,13 @@ cleos push action eosio regfinkey '{"finalizer_name":"producer-name", \
 
 Recheck your existing finalizer keys , now the key should be listed
 ```
-cleos get table eosio eosio finkeys | jq .rows[] | jq  'select (.finalizer_name=="producert-name")'
+cleos get table --limit 100 eosio eosio finkeys | jq .rows[] | jq  'select (.finalizer_name=="producert-name")'
 ```
 
 ### Activate On-Chain Action
 Use cleos to find your current finalizer key. Make a note of the key, so we can verify it changes at the end of this key rotation.
 ```
-cleos get table eosio eosio finalizers | jq .rows[] | jq  'select (.finalizer_name=="producer_name")'.active_key_binary
+cleos get table --limit 100 eosio eosio finalizers | jq .rows[] | jq  'select (.finalizer_name=="producer_name")'.active_key_binary
 ```
 
 Rotate to the new key with the `actfinkey` action. 
@@ -65,7 +65,7 @@ cleos push action eosio actfinkey '{"finalizer_name":"producer-name", \
 
 The key has been rotated and the value should change.
 ```
-cleos get table eosio eosio finalizers | jq .rows[] | jq  'select (.finalizer_name=="producer_name")'.active_key_binary
+cleos get table --limit 100 eosio eosio finalizers | jq .rows[] | jq  'select (.finalizer_name=="producer_name")'.active_key_binary
 ```
 
 ### Finalizer Policy Change
