@@ -7,6 +7,7 @@
 
 ### What Do We Use
 `trx_generator` ??
+Transactions are not getting through. See [Example](https://github.com/AntelopeIO/spring/blob/spring-perf-harnes/tests/PerformanceHarness/example_trx_generator_run.md)
 
 ### Create New Transaction 
 - read only account/ get balance 
