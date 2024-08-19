@@ -1,4 +1,5 @@
 For deprecations prior to the release of Spring 1.0.0, please see https://github.com/AntelopeIO/leap/wiki/Deprecations-and-Proposed-Deprecations-In-Leap-Software.
+
 For deprecations prior to the release of Leap 3.1 please see https://github.com/EOSIO/eos/issues/7597.
 
 ## Significant notable deprecations in Spring software
