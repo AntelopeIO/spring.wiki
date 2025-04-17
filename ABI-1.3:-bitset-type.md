@@ -14,7 +14,7 @@ Decoding a `bitset` first reads the varint to establish the bitset size and then
 
 There is a limit of 8388608 bits (derived from `MAX_NUM_ARRAY_ELEMENTS`) in nodeos' serialization code. ABI implementations do not need to support more than 8388608 bits.
 
-### Variant Representation
+### JSON Representation
 
 The `bitset` is represented as a string starting with `0b` and then a sequence of `0` and `1` characters starting with the MSb. The number of `0` and `1` characters defines the size of the bitset. Not starting with `0b` or containing any non-0/1 characters in the string after the header result in failure.
 
