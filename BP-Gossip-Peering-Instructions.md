@@ -7,7 +7,7 @@ The benefits of gossip-based bp auto-peering are numerous:
 - **Zero-touch connectivity**: No more manually maintaining peer lists—nodes automatically discover and link to every active producer in the schedule.
 - **Resilience to change**: As new nodes join, upgrades roll out, or producer rankings shuffle, the mesh of connections between consensus nodes will self-heal and keep every finalizer and proposer connected.
 - **Rapid DDoS recovery:** If a node’s endpoint becomes unavailable or under attack, you can update its advertised address and peers will pick up the change via gossip instantly.
-- **Secure, authenticated peering**: On-chain “peer keys” ensure that connection details remain private, only shared with other trusted consensus nodes.
+- **Secure, authenticated gossip**: On-chain “peer keys” ensure that connection details remain private, only shared with other trusted consensus nodes.
 - **Operational automation**: With a single HTTP call, you retrieve live peer endpoints for firewall updates.
 
 ## High Level Overview of System
