@@ -10,6 +10,8 @@ The QC block extension has a `fc::dynamic_bitset` type that is not representable
 ### Binary Representation
 The `bitset` first encodes the number of bits it contains as a `varuint32`, then encodes `(size+8-1)/8` bytes in to the stream. The first byte represents bits 0-7, the next 8-15, and so on; i.e. LSB first. Unused bits should be written as 0.
 
+Within a byte, the least significant bit stores the smaller bitset index.
+
 Decoding a `bitset` first reads the `varuint32` to establish the bitset size and then reads `(size+8-1)/8` bytes representing the bits. Unused bits in the MSB (last encoded byte) must be ignored no matter their encoded value. This means the binary encoding `0x03 0x03` and `0x03 0x83` effectively represent the same bitset value because unused bits in the MSB are ignored.
 
 There is a limit of 8388608 bits (derived from `MAX_NUM_ARRAY_ELEMENTS`) in nodeos' serialization code. ABI implementations do not need to support more than 8388608 bits.
