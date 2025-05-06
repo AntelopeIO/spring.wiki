@@ -2,6 +2,7 @@ Add a new type to Antelope ABI -- `bitset` -- which represents a variable sized 
 
 ### Changelog
 * **17 Apr 2025:** Initial public release
+* **06 May 2025:** Remove `0b` prefix from string representation
 
 ### Motivation
 
