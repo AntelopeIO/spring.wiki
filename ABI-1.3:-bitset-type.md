@@ -18,14 +18,14 @@ There is a limit of 8388608 bits (derived from `MAX_NUM_ARRAY_ELEMENTS`) in node
 
 ### JSON Representation
 
-The `bitset` is represented as a string starting with `0b` and then a sequence of `0` and `1` characters in decreasing bit order, so that first character represents bit `N` and the last character bit `0`. The number of `0` and `1` characters defines the size of the bitset. Not starting with `0b` or containing any non-0/1 characters in the string after the header result in failure.
+The `bitset` is represented as a string containing a sequence of `0` and `1` characters in decreasing bit order, so that first character represents bit `N` and the last character bit `0`. The number of `0` and `1` characters defines the size of the bitset. Any non-0/1 characters in the string result in failure.
 
 ### Examples
 
 | String        | Number of bits in set | Binary Representation |
 |---------------|-----------------------|-----------------------|
-| "0b"          | 0                     | `0x00`                |
-| "0b0"         | 1                     | `0x01 0x00`           |
-| "0b11"        | 2                     | `0x02 0x03`           |
-| "0b011"       | 3                     | `0x03 0x03`           |
-| "0b110001011" | 9                     | `0x09 0x8b 0x01`      |
+| ""            | 0                     | `0x00`                |
+| "0"           | 1                     | `0x01 0x00`           |
+| "11"          | 2                     | `0x02 0x03`           |
+| "011"         | 3                     | `0x03 0x03`           |
+| "110001011"   | 9                     | `0x09 0x8b 0x01`      |
