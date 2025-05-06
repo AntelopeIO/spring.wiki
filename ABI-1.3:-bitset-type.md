@@ -18,7 +18,7 @@ There is a limit of 8388608 bits (derived from `MAX_NUM_ARRAY_ELEMENTS`) in node
 
 ### JSON Representation
 
-The `bitset` is represented as a string containing a sequence of `0` and `1` characters in decreasing bit order, so that first character represents bit `N` and the last character bit `0`. The number of `0` and `1` characters defines the size of the bitset. Any non-0/1 characters in the string result in failure.
+The `bitset` is represented as a string containing a sequence of `0` and `1` characters in decreasing bit order, so that the first character represents bit `N` and the last character bit `0`. The number of `0` and `1` characters defines the size of the bitset. Any non-0/1 characters in the string result in failure.
 
 ### Examples
 
