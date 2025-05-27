@@ -68,7 +68,7 @@ cleos push action eosio regpeerkey \
 
 ### 3. Configure Your Spring Node
 
-On each relay node you use for inter-BP peering (often co-located with your producer/finalizer), add this configuration:
+On each canary/relay node you use for inter-BP peering (often co-located with your producer/finalizer), add this configuration:
 
 ```
   --p2p-bp-gossip-endpoint arg          The BP account, inbound connection
@@ -95,6 +95,12 @@ On each relay node you use for inter-BP peering (often co-located with your prod
                                            myprod,myhostname2.com:9876,[2001:0d
                                         b8:85a3:0000:0000:8a2e:0370:7334]
 ```
+
+Add the public/private key pair of the public key register above via `regpeerkey` as a `signature-provider` in the `nodeos` `config.ini`.
+```
+signature-provider = EOS6y94JK7Dsg3iJCrnvdbyLPZJvaAhfBSU44eU8jkPd4VHX9CJzp=KEY:5J6Z64Jqexample…
+```
+
 
 > [!NOTE]
 > **Bootstrapping Gossip:** You need to manually configure at least one “bootstrap” peer already in the gossip network so your node can join the gossip network—once connected to one, your node will learn all the other peers automatically.
