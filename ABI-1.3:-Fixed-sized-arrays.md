@@ -32,3 +32,5 @@ Represented as a JSON array similar to how variable sized arrays already are. Th
 
 #### Limitations
 Oftentimes developers want to have a fixed size byte array. That would likely be represented by something like `uint8[6]`. But this would be output in JSON as `value: [0, 0, 0, 0, 0, 0]` which might not be what is expected for a byte array (maybe something more like `value: "000000000000"` would be expected). A possible "`byte[size]`" type is being considered.
+
+Like variable size arrays, optional fixed size arrays (represented by something like `type[n]?`) are not supported in the abi. However, binary extensions holding a fixed size array (represented by something like `type[n]$`) are supported.
