@@ -41,7 +41,7 @@ This section demonstrates an example where the callee contract implements a func
 
 Include the new CDT system header file `eosio/call.hpp`. Add `eosio::call` attribute to `hello_world()`, and use `eosio::call_wrapper` template type to declare `hello_world_wrapper` function type to be used by callers, as in `callee.hpp`:
 
-```cpp=
+```cpp
 #include <eosio/call.hpp>
 #include <eosio/eosio.hpp>
 
