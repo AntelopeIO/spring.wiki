@@ -1,4 +1,4 @@
-# Sync Calls Developer Guide
+# Sync Call Developer Guide
 
 *Sync calls* provide a synchronous way to execute functions in another contract, in contrast to *inline action* and *require_recipient()* host function, which are asynchronous in nature. That makes it simpler to reason about contract execution.
 
@@ -10,7 +10,7 @@ Sync calls can be made using a CDT tag and convenient wrapper, or using the new 
 
 ### Software Installation
 
-Sync call is implemented in **Spring 2.0** and **CDT 5.0**.
+Sync call is implemented in [**Spring 2.0.0-dev1**](https://github.com/AntelopeIO/spring/releases/tag/v2.0.0-dev1) and [**CDT 5.0.0-dev1**](https://github.com/AntelopeIO/cdt/releases/tag/v5.0.0-dev1).
 
 Clone the code
 ```shell
@@ -41,7 +41,7 @@ This section demonstrates an example where the callee contract implements a func
 
 Include the new CDT system header file `eosio/call.hpp`. Add `eosio::call` attribute to `hello_world()`, and use `eosio::call_wrapper` template type to declare `hello_world_wrapper` function type to be used by callers, as in `callee.hpp`:
 
-```cpp
+```cpp=
 #include <eosio/call.hpp>
 #include <eosio/eosio.hpp>
 
@@ -118,7 +118,6 @@ Below is an example of a sync call adding two numbers.
 ### Callee
 
 `callee.hpp`
-
 ```cpp
 #include <eosio/call.hpp>
 #include <eosio/eosio.hpp>
@@ -150,7 +149,7 @@ uint32_t callee::add(uint32_t x, uint32_t y) {
 
 `caller.cpp`
 
-```cpp
+```cpp=
 #include "callee.hpp"
 
 #include <eosio/eosio.hpp>
@@ -198,7 +197,6 @@ warning: transaction executed locally, but may not be confirmed by the network y
 A sync call can call another sync call. The max nested level is governed by `max_sync_call_depth` whose default value is `16`.
 
 caller action:
-
 ```cpp
 [[eosio::action]]
 void nestedcalls() {
@@ -284,7 +282,6 @@ void usehostfuncs() {
 ## `access_mode` in Call Wrapper
 
 `call_wrapper` is defined as
-
 ```cpp
 template <eosio::hash_id::raw Func_Name, auto Func_Ref, access_mode Access_Mode=access_mode::read_write, support_mode Support_Mode = support_mode::abort_op>
 struct call_wrapper {
@@ -301,8 +298,7 @@ enum class access_mode { read_write = 0, read_only = 1 };
 `access_mode` indicates whether a sync call is read_write or read_only. Default is read_write. If it is read_only, the protocol will ensure state is not changed during the execution.
 
 For example, for a table
-
-```cpp
+```cpp=
    struct [[eosio::table]] person {
       eosio::name key;
       std::string first_name;
@@ -315,7 +311,6 @@ For example, for a table
 ```
 
 You can define a read only sync call as
-
 ```cpp
    [[eosio::call]]
    person_info get_person(eosio::name user);
