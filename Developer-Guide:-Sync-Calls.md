@@ -14,9 +14,9 @@ Sync call is implemented in [**Spring 2.0.0-dev1**](https://github.com/AntelopeI
 
 Clone the code
 ```shell
-git clone https://github.com/AntelopeIO/spring.git --branch release/2.0 --recursive spring
+git clone https://github.com/AntelopeIO/spring.git --branch v2.0.0-dev1.1 --recursive spring
 
-git clone https://github.com/AntelopeIO/cdt.git --branch main --recursive cdt
+git clone https://github.com/AntelopeIO/cdt.git --branch v5.0.0-dev1.1 --recursive cdt
 ```
 
 ### Build
@@ -41,7 +41,7 @@ This section demonstrates an example where the callee contract implements a func
 
 Include the new CDT system header file `eosio/call.hpp`. Add `eosio::call` attribute to `hello_world()`, and use `eosio::call_wrapper` template type to declare `hello_world_wrapper` function type to be used by callers, as in `callee.hpp`:
 
-```cpp=
+```cpp
 #include <eosio/call.hpp>
 #include <eosio/eosio.hpp>
 
@@ -149,7 +149,7 @@ uint32_t callee::add(uint32_t x, uint32_t y) {
 
 `caller.cpp`
 
-```cpp=
+```cpp
 #include "callee.hpp"
 
 #include <eosio/eosio.hpp>
@@ -298,7 +298,7 @@ enum class access_mode { read_write = 0, read_only = 1 };
 `access_mode` indicates whether a sync call is read_write or read_only. Default is read_write. If it is read_only, the protocol will ensure state is not changed during the execution.
 
 For example, for a table
-```cpp=
+```cpp
    struct [[eosio::table]] person {
       eosio::name key;
       std::string first_name;
@@ -396,22 +396,42 @@ The following host functions are not allowed in sync calls (but they can still b
 3. Action related host functions are not allowed:`read_action_data`, `action_data_size` `set_action_return_value`, and `get_action`.
 4. Deferred transaction related host functions are not allowed: `send_deferred` and `cancel_deferred`.
 
-### Callee Failures
 
-If a callee fails (asserts), the entire transaction fails. The exception will pop up along the call path.
-
-### Chain Configuration Parameters
+### On Chain Configuration Parameters
 `chain_config_v2` is used to support sync calls. Two new parameters are introduced:
 1. `max_sync_call_depth`: size limit for sync call depth, default is `16`
 2. `max_sync_call_data_size`: size limit for sync call input and return value respectively, default is `512kb`
+
+### Use `public` Inheritance to Derive from `eosio::contract`
+
+Starting from `CDT 5.0`, a contact must derive **publicly** from `eosio::contract`. 
+
+For this privately inherited contract
+```cpp
+class [[eosio::contract]] sync_callee : eosio::contract
+```
+
+you will get a compile error
+```
+<stdin>:38:5: error: 'set_exec_type' is a private member of 'eosio::contract'
+obj.set_exec_type(eosio::contract::exec_type_t::call);
+    ^
+./sync_callee.hpp:4:41: note: constrained by implicitly private inheritance here
+class [[eosio::contract]] sync_callee : eosio::contract{
+```
+
+Adding `public` before `eosio::contract` will resolve the compiler error
+```cpp=
+class [[eosio::contract]] sync_callee : public eosio::contract
+```
 
 ### `eosio::call` Attribute
 
 Both `eosio::action` and `eosio:call` are allowed to tag on the same function.
 
-This is useful is a read-only accessor. That allows the same function to be called from a contract as a sync call to get the return value or to be called as a top-level action of a read-only transaction to get the return value in the trace as an action return value.
+This is useful in a read-only accessor. That allows the same function to be called from a contract as a sync call to get the return value or to be called as a top-level action of a read-only transaction to get the return value in the trace as an action return value.
 
-For the same `add` sync function above, you can add `eosio::action` attribute to the method and `eosio::access_mode::read_only` to the call wrapper:
+For example, in the same `add` sync function above, you can add `eosio::action` attribute to the method and `eosio::access_mode::read_only` to the call wrapper:
 
 ```cpp
 [[eosio::call, eosio::action]]
@@ -431,9 +451,98 @@ call name (xxx)'s ID yyy conflicts with a previous call name zzz. Please choose 
 ```
 indicating which names are conflicting; the user needs to rename one of them.
 
+### State and Reentrancy
+
+`dev-1` allows reentrancy without any restrictions. In future releases, it is planned to provide a mechanism to opt in reentracncy, to avoid unexpected reentrancy problems for contracts which are not designed to support reentrancy.
+
+Cares must be taken in coding when using a sync call that (including its children) can modify the same tables as the calling contract. Handles to tables and iterators may become invalidated after the sync call returns. They need to be reinitiated.
+
+### Failures During Sync Calls
+
+Any failure (exception) along a chain of sync calls will fail the entire transaction. The exception will pop up along the call path.
+
 ### Find the Calling Contract
 
 To find the calling contract (parent action/sync call) of a sync call, use `get_sender()` host function.
+
+### Sync Call Detection
+
+To determine whether a contract is being executed within a sync call context, use `is_sync_call()` (provided via `eosio::contract` class).
+
+### 
+
+### Custom Sync Call Entry Function Support
+
+To provide developers with greater flexibility, developers are allowed to define their own sync call entry functions. In doing so, you need to pack arguments, unpack return values, and dispatch called functions on your own. CDT will not generate sync call code when detecting `sync_call()` entry function is present.
+
+The following illustrates example steps.
+
+1. In `eosio` name space, define an action and a function to be called. 
+
+```cpp
+#include <eosio/eosio.hpp>
+#include <eosio/call.hpp>
+
+namespace eosio {
+
+class [[eosio::contract]] custom_call_entry : public contract {
+public:
+   using contract::contract;
+
+   [[eosio::action]]
+   void custentryact1() {
+      // Pass function ID in `data`
+      const std::vector<char> data{ eosio::pack(1) }; // function ID 1
+       
+      // Make the sync call to "receiver"_n account. The custom entry function will dispatch
+      // the call based on function ID.
+      eosio::call("receiver"_n, 0, data.data(), data.size());
+
+      // Retrieve return value and unpack it
+      std::vector<char> return_value(sizeof(uint32_t));
+      eosio::get_call_return_value(return_value.data(), return_value.size());
+
+      // Verify it
+      eosio::check(eosio::unpack<uint32_t>(return_value) == 10, "return value is not 10");
+   }
+
+   // `eosio::call` tag is optional
+   uint32_t example_call() {
+      return 10;
+   }
+};
+} /// namespace eosio
+```
+
+2. Using `extern "C"`, define `sync_call()` entry function
+
+```cpp
+extern "C" {
+   [[eosio::wasm_entry]]
+   int64_t sync_call(uint64_t sender, uint64_t receiver, uint32_t data_size) {
+      // Construct contract object
+      eosio::datastream<const char*> ds(nullptr, 0); // not used in this example
+      eosio::custom_call_entry contract_obj(eosio::name{receiver}, eosio::name{receiver}, ds);
+
+      // Unpack call data
+      std::vector<char> data(sizeof(uint32_t));
+      eosio::get_call_data(data.data(), data.size());
+      auto func_id = eosio::unpack<uint32_t>(data);
+
+      // Dispatch sync calls
+      uint32_t rv = 0;
+      switch (func_id) {
+         case 1:  rv = contract_obj.example_call(); break;
+         default: eosio::check(false, "wrong function ID");
+      }
+
+      // Set return value
+      eosio::set_call_return_value(&rv, sizeof(uint32_t));
+
+      return 0; // return 0 to indicate success
+   }
+}
+```
 
 ### ABI
 
@@ -477,3 +586,47 @@ The ABI for above `add` contract looks like
     ]
 }
 ```
+
+## Appendix 1: Example Sync Call Contracts on Vaulta Testnet
+
+We have deployed all the sync call test contracts used in Spring CICD to Vaulta Testnet https://testnet-1.vaulta.com/.
+
+The source code of those contracts are https://github.com/AntelopeIO/spring/tree/release/2.0/unittests/test-contracts/sync_caller, https://github.com/AntelopeIO/spring/tree/release/2.0/unittests/test-contracts/sync_callee, and https://github.com/AntelopeIO/spring/tree/release/2.0/unittests/test-contracts/sync_callee1.
+
+The contracts are deployed to accounts `caller`, `callee`, and `callee1` respectively.
+
+https://github.com/AntelopeIO/spring/blob/release/2.0/unittests/sync_call_cpp_tests.cpp implements test cases using those contracts. You can experiment any of those tests on the testnet.
+
+You need to complete the following steps before running tests.
+1. Create a key pair using "Create Keys" button on the testnet.
+2. Import the private key into your wallet.
+3. Create an account using "Create Account" button.
+
+For a test in `sync_call_cpp_tests.cpp` you want to run, look for `push_action`. By converting the arguments of `push_action` into `cleos` arguments, you run the test.
+
+For example, the first test case in `sync_call_cpp_tests.cpp` pushes action `basictest` deployed on "caller"_n account. `basictest` makes a sync call to `sync_callee::basictest(uint32_t input)` which echos `input`.
+
+```cpp
+BOOST_AUTO_TEST_CASE(basic_test) { try {
+   call_tester_cpp t;
+
+   int   input        = 15;
+   auto  trx_trace    = t.push_action("caller"_n, "basictest"_n, "caller"_n, mvo()("input", std::             to_string(input)));
+   ...
+```
+
+You can push the same transaction with `cleos` (replace <your_account> with your actual account):
+
+```shell
+./cleos -u https://api.testnet-1.vaulta.com push action caller basictest '[15]' -p <your_account>@active
+executed transaction: 35e1d0ddb82775d183a21f42fff434c61a9064977ffacb16ba8677f63e383545  96 bytes  187 us
+#                             caller <= caller::basictest                   {"input":15}
+#                  callee::basictest <= caller                              {"input":15}
+=>                                return value: 15
+
+warning: transaction executed locally, but may not be confirmed by the network yet         ]
+```
+
+
+
+
